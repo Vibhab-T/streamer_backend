@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { InjectDrizzle } from "@nestjs/drizzle";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { notes, type Note } from "../database/schema.js";
 import type {
@@ -13,42 +13,53 @@ import type {
 export class NotesService {
   constructor(@InjectDrizzle() private readonly db: NodePgDatabase) {}
 
-  findAll({ limit, offset }: ListNotesQuery): Promise<Note[]> {
+  findAll(ownerId: string, { limit, offset }: ListNotesQuery): Promise<Note[]> {
     return this.db
       .select()
       .from(notes)
+      .where(eq(notes.ownerId, ownerId))
       .orderBy(desc(notes.createdAt), desc(notes.id))
       .limit(limit)
       .offset(offset);
   }
 
-  async findOne(id: string): Promise<Note> {
-    const [note] = await this.db.select().from(notes).where(eq(notes.id, id));
+  async findOne(ownerId: string, id: string): Promise<Note> {
+    const [note] = await this.db
+      .select()
+      .from(notes)
+      .where(this.owned(ownerId, id));
     return note ?? notFound();
   }
 
-  async create(dto: CreateNoteDto): Promise<Note> {
-    const [note] = await this.db.insert(notes).values(dto).returning();
+  async create(ownerId: string, dto: CreateNoteDto): Promise<Note> {
+    const [note] = await this.db
+      .insert(notes)
+      .values({ ...dto, ownerId })
+      .returning();
     return note;
   }
 
-  async update(id: string, dto: UpdateNoteDto): Promise<Note> {
+  async update(ownerId: string, id: string, dto: UpdateNoteDto): Promise<Note> {
     const [note] = await this.db
       .update(notes)
       .set({ ...dto, updatedAt: new Date() })
-      .where(eq(notes.id, id))
+      .where(this.owned(ownerId, id))
       .returning();
     return note ?? notFound();
   }
 
-  async remove(id: string): Promise<void> {
+  async remove(ownerId: string, id: string): Promise<void> {
     const deleted = await this.db
       .delete(notes)
-      .where(eq(notes.id, id))
+      .where(this.owned(ownerId, id))
       .returning();
     if (deleted.length === 0) {
       notFound();
     }
+  }
+
+  private owned(ownerId: string, id: string) {
+    return and(eq(notes.id, id), eq(notes.ownerId, ownerId));
   }
 }
 

@@ -19,6 +19,7 @@ import {
   type UpdateNoteDto,
 } from "./notes.schemas.js";
 import { NotesService } from "./notes.service.js";
+import { CurrentUser } from "@nestjs/authentication";
 
 const noteId = { schema: z.uuid() };
 
@@ -27,31 +28,38 @@ export class NotesController {
   constructor(private readonly notesService: NotesService) {}
 
   @Get()
-  findAll(@Query({ schema: listNotesQuerySchema }) query: ListNotesQuery) {
-    return this.notesService.findAll(query);
+  findAll(
+    @CurrentUser("id") userId: string,
+    @Query({ schema: listNotesQuerySchema }) query: ListNotesQuery,
+  ) {
+    return this.notesService.findAll(userId, query);
   }
 
   @Get(":id")
-  findOne(@Param("id", noteId) id: string) {
-    return this.notesService.findOne(id);
+  findOne(@CurrentUser("id") userId: string, @Param("id", noteId) id: string) {
+    return this.notesService.findOne(userId, id);
   }
 
   @Post()
-  create(@Body({ schema: createNoteSchema }) dto: CreateNoteDto) {
-    return this.notesService.create(dto);
+  create(
+    @CurrentUser("id") userId: string,
+    @Body({ schema: createNoteSchema }) dto: CreateNoteDto,
+  ) {
+    return this.notesService.create(userId, dto);
   }
 
   @Patch(":id")
   update(
+    @CurrentUser("id") userId: string,
     @Param("id", noteId) id: string,
     @Body({ schema: updateNoteSchema }) dto: UpdateNoteDto,
   ) {
-    return this.notesService.update(id, dto);
+    return this.notesService.update(userId, id, dto);
   }
 
   @Delete(":id")
   @HttpCode(204)
-  remove(@Param("id", noteId) id: string) {
-    return this.notesService.remove(id);
+  remove(@CurrentUser("id") userId: string, @Param("id", noteId) id: string) {
+    return this.notesService.remove(userId, id);
   }
 }

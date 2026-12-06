@@ -1,4 +1,4 @@
-import { bool, jsonb } from "drizzle-orm/cockroach-core";
+import { jsonb } from "drizzle-orm/cockroach-core";
 import {
   pgTable,
   text,
@@ -40,7 +40,8 @@ export const refreshTokens = pgTable(
     familyId: text("family_id").notNull(),
     userId: text("user_id").notNull(),
     createdAt: at("created_at").notNull(),
-    expiresAt: at("family_expires_at").notNull(),
+    expiresAt: at("expires_at").notNull(),
+    familyExpiresAt: at("family_expires_at").notNull(),
     usedAt: at("used_at"),
     //family is revoked when any of its tokens is also revoked,
     revoked: boolean("revoked").notNull().default(false),
