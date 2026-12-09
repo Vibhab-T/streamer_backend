@@ -77,7 +77,7 @@ export class DrizzleRefreshTokenStore implements RefreshTokenStore {
   }
 
   async revokeUserRefreshTokens(userId: string): Promise<void> {
-    await this.revokeRefreshTokens(eq(refreshTokens.id, userId));
+    await this.revokeRefreshTokens(eq(refreshTokens.userId, userId));
   }
 
   private async revokeRefreshTokens(rows: SQL): Promise<void> {
